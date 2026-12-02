@@ -14,7 +14,10 @@
 //                  whose token already trades with a usable cap (log market cap on log TVL, plus
 //                  any further term that earns its place in both tests)
 //   token odds     the chance a protocol like this one records a token at all: a logistic fit on
-//                  every dated peer's record (its age, its size, its seven-day growth)
+//                  the dated peers of the ranked kind (its age, its size, its seven-day growth).
+//                  The set-aside products of tokens that already trade are excluded here as
+//                  everywhere in this entry: whether they "record a token" is their parent's
+//                  history, not a launch decision of their own, and no ranked row is one of them
 //   implied value  = launch value x token odds
 //
 // No protocol name is ever special-cased: the same functions score every row, and every figure on
@@ -342,9 +345,9 @@ function oddsRaw(p: SnapshotProtocol, asOf: string, medianAge: number): { x: num
   };
 }
 
-/** Fit the token-odds logistic model on every dated peer, walking its own ladder. */
+/** Fit the token-odds logistic model on every dated peer of the ranked kind, walking its own ladder. */
 export function fitOdds(snapshot: Snapshot): OddsFit {
-  const dated = snapshot.protocols.filter((p) => p.listed_at !== null);
+  const dated = snapshot.protocols.filter((p) => p.listed_at !== null && !isSetAside(p));
   const y = dated.map((p) => (isPreToken(p) ? 0 : 1));
   const ages = dated.map((p) => ageDays(snapshot.as_of, p.listed_at)! / 365);
   const medianAge = median(ages);
@@ -677,7 +680,7 @@ export interface RadarData {
   live: { slug: string; name: string; symbol: string | null; category: string | null; chains: string[]; tvl_usd: number; mcap_usd: number; cap_tvl: number; change_7d: number | null }[];
 }
 
-export const MODEL_VERSION = 'radar-2';
+export const MODEL_VERSION = 'radar-3';
 
 /** Bootstrap rank ranges: refit the value curve on resampled comparables, re-rank, keep the spread. */
 function rankRanges(fit: ValueFit, pool: SnapshotProtocol[], rows: { p: SnapshotProtocol; launch: number; odds: number }[], asOf: string): Map<string, [number, number]> {
@@ -934,8 +937,11 @@ export function methodText(radar: RadarData, vf: ValueFit, ofit: OddsFit): strin
   lines.push('');
   lines.push('## Part two: the token odds');
   lines.push('');
-  lines.push(`Fitted on ${ofit.n} dated peers (a listed_at date on record), of whom ${ofit.withToken} record a token —`);
-  lines.push(`a base rate of ${fmtPct(ofit.baseRate)}. Kept terms: ${ofit.terms.length > 0 ? ofit.terms.map((t) => TERM_WORDS[t === 'tvl' ? 'tvl' : t] ?? t).join(', ') : 'none beyond the base rate'}.`);
+  lines.push(`Fitted on ${ofit.n} dated peers of the ranked kind (a listed_at date on record), of whom ${ofit.withToken} record a token —`);
+  lines.push(`a base rate of ${fmtPct(ofit.baseRate)}. The fitting universe is the population the odds are`);
+  lines.push('asked about: the set-aside products of tokens that already trade are left out, here as');
+  lines.push('everywhere in this entry, because their token record is their parent\u2019s history rather');
+  lines.push(`than a launch of their own. Kept terms: ${ofit.terms.length > 0 ? ofit.terms.map((t) => TERM_WORDS[t === 'tvl' ? 'tvl' : t] ?? t).join(', ') : 'none beyond the base rate'}.`);
   lines.push('The ladder (Brier score, lower is better; the base rate scores itself):');
   for (const r of ofit.ladder) lines.push(`- ${r.label}: ten-fold ${r.cv.toFixed(3)}, walk-forward ${r.wf.toFixed(3)} — ${r.kept ? 'kept' : 'rejected'}`);
   lines.push('The raw record beside the model, by age band (peers recording a token / peers in the band):');

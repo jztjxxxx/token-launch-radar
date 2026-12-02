@@ -167,7 +167,7 @@
         ladderTable('Out-of-sample evidence — the token odds (Brier score, lower is better)', of.ladder, 'b'),
         el('h2', { text: 'The record behind the odds, by age band', style: 'margin-top:10px' }),
         el('table', { 'class': 'mini' }, el('tbody', null, cohortRows)),
-        el('div', { 'class': 'ev-note', text: 'Base rate across all ' + of.n + ' dated peers: ' + Math.round(of.base_rate * 100) + '% record a token. A row whose listing date is not on record is scored at the peers\u2019 median age and flagged in its detail view.' })));
+        el('div', { 'class': 'ev-note', text: 'Base rate across all ' + of.n + ' dated peers of the ranked kind: ' + Math.round(of.base_rate * 100) + '% record a token. A row whose listing date is not on record is scored at the peers\u2019 median age and flagged in its detail view.' })));
   }
 
   // ---- the board
